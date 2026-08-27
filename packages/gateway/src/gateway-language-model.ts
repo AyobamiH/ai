@@ -142,6 +142,8 @@ export class GatewayLanguageModel implements LanguageModelV4 {
         fetch: this.config.fetch,
       });
 
+      const routedModelId = responseHeaders?.['x-model-id'];
+
       return {
         stream: response.pipeThrough(
           new TransformStream<
@@ -163,12 +165,17 @@ export class GatewayLanguageModel implements LanguageModelV4 {
                   return; // Skip raw chunks if not requested
                 }
 
-                if (
-                  streamPart.type === 'response-metadata' &&
-                  streamPart.timestamp &&
-                  typeof streamPart.timestamp === 'string'
-                ) {
-                  streamPart.timestamp = new Date(streamPart.timestamp);
+                if (streamPart.type === 'response-metadata') {
+                  if (routedModelId != null) {
+                    streamPart.modelId = routedModelId;
+                  }
+
+                  if (
+                    streamPart.timestamp &&
+                    typeof streamPart.timestamp === 'string'
+                  ) {
+                    streamPart.timestamp = new Date(streamPart.timestamp);
+                  }
                 }
 
                 controller.enqueue(streamPart);
